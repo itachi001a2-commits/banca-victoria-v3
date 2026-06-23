@@ -18,6 +18,14 @@ import {
   Keyboard, Lock, Wallet, Percent, Zap, Dices, Shuffle, Hash, QrCode, Copy
 } from "lucide-react";
 
+// ─── tRPC limit check hook (FIXED) ───────────────────────────────
+function useLimitCheckQuery() {
+  return trpc.limit.check.useQuery(
+    { lotteryId: 0, playType: "directo", numberCombo: "", amount: "0" },
+    { enabled: false }
+  );
+}
+
 interface VenderScreenProps {
   user: SessionUser;
 }
@@ -32,6 +40,15 @@ interface Lottery {
 }
 
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+
+function safeGet<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function isLotteryOpenNow(lottery: Lottery): boolean {
   const now = new Date();
@@ -92,6 +109,9 @@ export default function VenderScreen({ user }: VenderScreenProps) {
   });
   const lotteryListQuery = trpc.lottery.list.useQuery();
   const prizeListQuery = trpc.prize.list.useQuery();
+  
+  // FIX: Create limitCheckQuery hook instance
+  const limitCheckQuery = useLimitCheckQuery();
 
   // Get lotteries from API
   const allLotteries: Lottery[] = (lotteryListQuery.data || []).map(migrateLottery).filter((l: Lottery) => l.active !== false);
@@ -941,5 +961,3 @@ export default function VenderScreen({ user }: VenderScreenProps) {
     </div>
   );
 }
-
-
